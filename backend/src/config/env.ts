@@ -18,8 +18,9 @@ export const environmentSchema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   REFRESH_COOKIE_NAME: z.string().min(1).default("alcovia_refresh_token"),
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
-  RAZORPAY_KEY_SECRET: z.string().min(16).default("local-razorpay-key-secret"),
-  RAZORPAY_WEBHOOK_SECRET: z.string().min(16).default("local-razorpay-webhook-secret"),
+  PAYMENT_PROVIDER: z.enum(["mock", "razorpay"]).default("mock"),
+  RAZORPAY_KEY_SECRET: z.string().min(16).optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().min(16).optional(),
   NOTIFICATION_WORKER_CONCURRENCY: z.coerce.number().int().positive().default(5),
   NOTIFICATION_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
   NOTIFICATION_OUTBOX_LEASE_MS: z.coerce.number().int().positive().default(60_000),
@@ -40,13 +41,20 @@ export const validateEnvironment = (input: Record<string, unknown>) => {
   if (!result.success) return result;
   if (result.data.NODE_ENV === "production") {
     const issues: { path: string[]; message: string }[] = [];
-    const requiredSecrets = ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"] as const;
+    const requiredSecrets = ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"] as const;
     for (const key of requiredSecrets) {
       const value = result.data[key];
       if (placeholderPattern.test(value)) issues.push({ path: [key], message: "must be a production secret, not a placeholder" });
     }
     if (result.data.JWT_ACCESS_SECRET === result.data.JWT_REFRESH_SECRET) issues.push({ path: ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"], message: "must be independently configured" });
-    if (result.data.RAZORPAY_KEY_SECRET === result.data.RAZORPAY_WEBHOOK_SECRET) issues.push({ path: ["RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], message: "must be independently configured" });
+    if (result.data.PAYMENT_PROVIDER === "razorpay") {
+      for (const key of ["RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"] as const) {
+        const value = result.data[key];
+        if (!value) issues.push({ path: [key], message: "is required when PAYMENT_PROVIDER=razorpay" });
+        else if (placeholderPattern.test(value)) issues.push({ path: [key], message: "must be a production secret, not a placeholder" });
+      }
+      if (result.data.RAZORPAY_KEY_SECRET && result.data.RAZORPAY_KEY_SECRET === result.data.RAZORPAY_WEBHOOK_SECRET) issues.push({ path: ["RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], message: "must be independently configured" });
+    }
     if (issues.length) return { success: false as const, error: { issues } };
   }
   return result;

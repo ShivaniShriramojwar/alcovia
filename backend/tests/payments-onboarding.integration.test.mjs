@@ -10,6 +10,7 @@ process.env.MONGODB_URI = "mongodb://localhost:27017/alcovia_payments_test";
 process.env.REDIS_URL = "redis://localhost:6379";
 process.env.JWT_ACCESS_SECRET = "payments-access-secret-at-least-32-characters";
 process.env.JWT_REFRESH_SECRET = "payments-refresh-secret-at-least-32-characters";
+process.env.PAYMENT_PROVIDER = "razorpay";
 process.env.RAZORPAY_KEY_SECRET = "payments-razorpay-key-secret";
 process.env.RAZORPAY_WEBHOOK_SECRET = "payments-razorpay-webhook-secret";
 process.env.AUTH_RATE_LIMIT_MAX = "1000";
@@ -47,7 +48,7 @@ after(async () => { server?.closeAllConnections(); server?.close(); await mongoo
 test("payments verify provider results, deduplicate processing, and enforce access", async () => {
   const admin = await login("admin@payments.test"); const cro = await login("cro@payments.test"); const parent = await login("parent@payments.test");
   const created = await post("/api/v1/payments", admin, { studentId: students[0]._id, amount: 15000, currency: "INR", paymentMethod: "razorpay", idempotencyKey: "payment-create-001" });
-  assert.equal(created.response.status, 201); const payment = created.body.data.payment; assert.equal(payment.status, "pending");
+  assert.equal(created.response.status, 201); const payment = created.body.data.payment; assert.equal(payment.status, "pending"); assert.equal(payment.provider, "razorpay"); assert.equal(payment.isSimulated, false);
   const duplicateCreate = await post("/api/v1/payments", admin, { studentId: students[0]._id, amount: 15000, currency: "INR", paymentMethod: "razorpay", idempotencyKey: "payment-create-001" });
   assert.equal(duplicateCreate.body.data.payment._id, payment._id);
   const paymentId = "pay_verified_001"; const signature = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET).update(`${payment.providerOrderId}|${paymentId}`).digest("hex");

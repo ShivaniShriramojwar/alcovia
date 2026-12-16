@@ -1,11 +1,11 @@
 import { Types } from "mongoose";
 import { PaymentModel, PaymentWebhookEventModel } from "./payment.model.js";
-import type { PaymentMethod, PaymentStatus } from "./payment.types.js";
+import type { PaymentMethod, PaymentProvider, PaymentStatus } from "./payment.types.js";
 export const paymentRepository = {
   findByIdempotencyKey: (key: string) => PaymentModel.findOne({ idempotencyKey: key }).exec(),
   findById: (id: string) => PaymentModel.findById(id).exec(),
   findByOrderId: (orderId: string) => PaymentModel.findOne({ providerOrderId: orderId }).exec(),
-  create: (input: { studentId: string; amount: number; paymentMethod: PaymentMethod; idempotencyKey: string; providerOrderId: string }) => PaymentModel.create({ ...input, currency: "INR", history: [{ status: "pending", at: new Date(), reason: null, source: "api" }] }),
+  create: (input: { studentId: string; amount: number; paymentMethod: PaymentMethod; idempotencyKey: string; provider: PaymentProvider; isSimulated: boolean; providerOrderId: string }) => PaymentModel.create({ ...input, currency: "INR", history: [{ status: "pending", at: new Date(), reason: null, source: "api" }] }),
   list: async (options: { studentIds?: Types.ObjectId[]; studentId?: string; status?: PaymentStatus; page: number; limit: number }) => {
     const filter: Record<string, unknown> = {};
     if (options.studentIds) filter.studentId = { $in: options.studentIds };
