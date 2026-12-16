@@ -1,0 +1,18 @@
+import { Router } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+import { validate } from "../../middleware/validate.js";
+import { ROLES } from "../../shared/constants/roles.js";
+import { paymentController } from "./payment.controller.js";
+import { createPaymentSchema, listPaymentsSchema, paymentIdParams, refundPaymentSchema, studentPaymentParams, updatePaymentSchema, verifyPaymentSchema } from "./payment.validation.js";
+export const paymentRouter = Router();
+paymentRouter.post("/webhooks/razorpay", paymentController.webhook);
+paymentRouter.use(authenticate);
+paymentRouter.get("/", authorize(ROLES.ADMIN, ROLES.CRO), validate(listPaymentsSchema), paymentController.list);
+paymentRouter.post("/", authorize(ROLES.ADMIN), validate(createPaymentSchema), paymentController.create);
+paymentRouter.get("/students/:studentId", validate(studentPaymentParams), paymentController.studentHistory);
+paymentRouter.get("/:paymentId", validate(paymentIdParams), paymentController.get);
+paymentRouter.post("/:paymentId/verify", authorize(ROLES.ADMIN), validate(verifyPaymentSchema), paymentController.verify);
+paymentRouter.post("/:paymentId/simulate-success", authorize(ROLES.ADMIN), validate(paymentIdParams), paymentController.simulateSuccess);
+paymentRouter.patch("/:paymentId/status", authorize(ROLES.ADMIN), validate(updatePaymentSchema), paymentController.update);
+paymentRouter.post("/:paymentId/refund", authorize(ROLES.ADMIN), validate(refundPaymentSchema), paymentController.refund);

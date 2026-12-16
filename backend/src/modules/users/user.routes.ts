@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+import { validate } from "../../middleware/validate.js";
+import { ROLES } from "../../shared/constants/roles.js";
+import { userController } from "./user.controller.js";
+import { activeUserSchema, listUsersSchema, roleUserSchema, updateUserSchema, userIdParams } from "./user.validation.js";
+export const userRouter = Router();
+userRouter.use(authenticate, authorize(ROLES.ADMIN));
+userRouter.get("/", validate(listUsersSchema), userController.list);
+userRouter.get("/:userId", validate(userIdParams), userController.get);
+userRouter.patch("/:userId", validate(updateUserSchema), userController.update);
+userRouter.patch("/:userId/active", validate(activeUserSchema), userController.active);
+userRouter.patch("/:userId/role", validate(roleUserSchema), userController.role);

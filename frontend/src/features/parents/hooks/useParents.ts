@@ -1,0 +1,12 @@
+import useSWR, { mutate } from "swr";
+import useSWRMutation from "swr/mutation";
+import { parentsApi } from "../api/parents.api";
+import type { GuardianInput, ParentInput } from "../types/parent.types";
+const lists = () => mutate((key) => typeof key === "string" && key.startsWith("/parents?"));
+export const useParents = (query: { page: number; limit: number; search?: string }) => useSWR(`/parents?${new URLSearchParams(Object.entries(query).map(([k,v]) => [k,String(v)]))}`, () => parentsApi.list(query), { keepPreviousData: true });
+export const useParent = (id?: string, own = false) => useSWR(own ? "/parents/me" : id ? `/parents/${id}` : null, own ? parentsApi.me : () => parentsApi.get(id as string));
+export const useParentChildren = (id?: string) => useSWR(id ? `/parents/${id}/children` : null, () => parentsApi.children(id as string));
+export const useCreateParent = () => useSWRMutation("/parents", (_k,{arg}:{arg:ParentInput}) => parentsApi.create(arg), { onSuccess: lists });
+export const useUpdateParent = (id:string) => useSWRMutation(`/parents/${id}`, (_k,{arg}:{arg:ParentInput}) => parentsApi.update(id,arg), { onSuccess: async (data) => { await mutate(`/parents/${id}`, data, false); await lists(); } });
+export const useAssociateGuardian = (id:string) => useSWRMutation(`/parents/${id}/guardian`, (_k,{arg}:{arg:GuardianInput}) => parentsApi.associate(id,arg), { onSuccess: () => mutate(`/parents/${id}/children`) });
+export const useRemoveGuardian = (id:string) => useSWRMutation(`/parents/${id}/guardian/remove`, (_k,{arg}:{arg:string}) => parentsApi.remove(id,arg), { onSuccess: () => mutate(`/parents/${id}/children`) });

@@ -1,0 +1,9 @@
+import useSWR,{mutate}from"swr";import useSWRMutation from"swr/mutation";import{paymentsApi}from"../api/payments.api";import type{PaymentCreateInput,PaymentStatus}from"../types/payment.types";
+const refreshLists=()=>mutate((k)=>typeof k==="string"&&k.startsWith("/payments?"));
+export const usePayments=(q:{page:number;limit:number;status?:PaymentStatus;studentId?:string})=>useSWR(`/payments?${new URLSearchParams(Object.entries(q).map(([k,v])=>[k,String(v)]))}`,()=>paymentsApi.list(q),{keepPreviousData:true});
+export const usePayment=(id?:string)=>useSWR(id?`/payments/${id}`:null,()=>paymentsApi.get(id as string));
+export const useStudentPayments=(id?:string)=>useSWR(id?`/payments/students/${id}`:null,()=>paymentsApi.studentHistory(id as string));
+export const useCreatePayment=()=>useSWRMutation("/payments",(_k,{arg}:{arg:PaymentCreateInput})=>paymentsApi.create(arg),{onSuccess:refreshLists});
+export const useVerifyPayment=(id:string)=>useSWRMutation(`/payments/${id}/verify`,(_k,{arg}:{arg:{providerPaymentId:string;signature:string}})=>paymentsApi.verify(id,arg),{onSuccess:async p=>{await mutate(`/payments/${id}`,p,false);await refreshLists();await mutate(`/payments/students/${p.studentId}`)}});
+export const useSimulatePaymentSuccess=(id:string)=>useSWRMutation(`/payments/${id}/simulate-success`,()=>paymentsApi.simulateSuccess(id),{onSuccess:async p=>{await mutate(`/payments/${id}`,p,false);await refreshLists();await mutate(`/payments/students/${p.studentId}`);await mutate((key)=>typeof key==="string"&&(key.startsWith("/students?")||key.startsWith("/onboarding?")))}});
+export const useRefundPayment=(id:string)=>useSWRMutation(`/payments/${id}/refund`,(_k,{arg}:{arg:string})=>paymentsApi.refund(id,arg),{onSuccess:async p=>{await mutate(`/payments/${id}`,p,false);await refreshLists();await mutate(`/payments/students/${p.studentId}`)}});

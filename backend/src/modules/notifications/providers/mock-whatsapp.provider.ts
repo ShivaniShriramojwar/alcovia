@@ -1,0 +1,3 @@
+import { randomUUID } from "node:crypto";
+import { ProviderError, type NotificationProvider } from "./notification-provider.interface.js";
+export const mockWhatsappProvider: NotificationProvider = { name: "mock-whatsapp", channel: "WHATSAPP", async send(message) { if (message.body.includes("[FAIL_PERMANENT]") || message.body.includes("[FAIL_WHATSAPP]")) throw new ProviderError("Mock permanent WhatsApp failure", false); if (message.body.includes("[FAIL_RETRYABLE]")) throw new ProviderError("Mock retryable WhatsApp failure", true); return { providerMessageId: `mock-whatsapp-${randomUUID()}`, acceptedAt: new Date() }; } };

@@ -1,0 +1,6 @@
+export type EngagementPeriod = "daily" | "weekly" | "monthly";
+export interface EngagementSummary { studentId: string; totalStudyDurationMinutes: number; totalStudySessions: number; completedStudySessions: number; completedQuestionSessions: number; studyDays: number; averageStudyDurationMinutes: number; lastMeaningfulActivity: string | null; currentActivityStreak: number; trend: Array<{ dateKey: string; totalStudyMinutes: number; studySessions: number; completedStudySessions: number; completedQuestionSessions: number; activityCount: number; lastActivityAt: string }> }
+export interface DashboardMetrics { totalActiveStudents: number; activeStudents: number; inactiveStudents: number; averageStudyDurationMinutes: number; totalStudySessions: number; completedQuestionSessions: number; engagementTrends: EngagementSummary["trend"]; studentsRequiringAttention: string[] }
+export interface EngagementActivity { _id: string; studentId: string; type: string; occurredAt: string; durationMinutes: number | null; relatedSessionId: string | null }
+export interface InactiveStudent { _id: string; studentId: string; inactive: boolean; inactiveSince: string | null; lastActivityAt: string | null }
+export interface StudyLogInput { studentId: string; startedAt: string; completedAt: string; relatedSessionId?: string; idempotencyKey: string }

@@ -1,0 +1,18 @@
+import { Router } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+import { validate } from "../../middleware/validate.js";
+import { ROLES } from "../../shared/constants/roles.js";
+import { croController } from "./cro.controller.js";
+import { activeCroSchema, createCroSchema, croIdParams, croStudentParams, updateCroSchema } from "./cro.validation.js";
+export const croRouter = Router();
+croRouter.use(authenticate);
+croRouter.get("/me", authorize(ROLES.CRO), croController.me);
+croRouter.post("/", authorize(ROLES.ADMIN), validate(createCroSchema), croController.create);
+croRouter.get("/", authorize(ROLES.ADMIN), croController.list);
+croRouter.get("/workload", authorize(ROLES.ADMIN), croController.workload);
+croRouter.get("/:croId", validate(croIdParams), croController.get);
+croRouter.patch("/:croId", authorize(ROLES.ADMIN), validate(updateCroSchema), croController.update);
+croRouter.patch("/:croId/active", authorize(ROLES.ADMIN), validate(activeCroSchema), croController.active);
+croRouter.get("/:croId/students", validate(croIdParams), croController.students);
+croRouter.put("/:croId/students/:studentId", authorize(ROLES.ADMIN), validate(croStudentParams), croController.assign);

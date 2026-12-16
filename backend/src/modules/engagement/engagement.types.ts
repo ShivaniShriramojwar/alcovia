@@ -1,0 +1,5 @@
+import type { Types } from "mongoose";
+export const ACTIVITY_TYPES = ["STUDY_SESSION_STARTED", "STUDY_SESSION_COMPLETED", "QUESTION_SESSION_STARTED", "QUESTION_ANSWERED", "QUESTION_SESSION_COMPLETED", "LEARNING_ACTIVITY_COMPLETED"] as const; export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+export interface EngagementActivity { _id: Types.ObjectId; studentId: Types.ObjectId; type: ActivityType; occurredAt: Date; durationMinutes: number | null; relatedSessionId: string | null; metadata: Record<string, string | number | boolean>; idempotencyKey: string; createdAt: Date; updatedAt: Date; }
+export interface DailyEngagementSummary { _id: Types.ObjectId; studentId: Types.ObjectId; dateKey: string; totalStudyMinutes: number; studySessions: number; completedStudySessions: number; completedQuestionSessions: number; activityCount: number; lastActivityAt: Date; }
+export interface InactivityState { _id: Types.ObjectId; studentId: Types.ObjectId; inactive: boolean; inactiveSince: Date | null; lastActivityAt: Date | null; lastEventKey: string | null; updatedAt: Date; }

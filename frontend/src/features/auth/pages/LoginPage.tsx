@@ -1,0 +1,14 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getApiError } from "@/lib/api/client";
+import { useAuthStore } from "../store/auth.store";
+const schema = z.object({ email: z.email("Enter a valid email address"), password: z.string().min(1, "Password is required").max(128) });
+type LoginForm = z.infer<typeof schema>;
+const homeForRole = (role: "ADMIN" | "CRO" | "PARENT" | "STUDENT") => role === "STUDENT" ? "/student/onboarding" : role === "ADMIN" || role === "CRO" ? "/dashboard" : "/unauthorized";
+export function LoginPage() { const navigate = useNavigate(); const location = useLocation(); const { login, isAuthenticated, isInitializing, user } = useAuthStore(); const [apiError, setApiError] = useState<string | null>(null); const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginForm>({ resolver: zodResolver(schema) }); if (isInitializing) return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Restoring your session…</div>; if (isAuthenticated && user?.isActive) return <Navigate to={homeForRole(user.role)} replace />; const submit = handleSubmit(async (values) => { setApiError(null); try { const authenticated = await login(values); const intended = (location.state as { from?: string } | null)?.from; navigate(intended ?? homeForRole(authenticated.role), { replace: true }); } catch (error) { setApiError(getApiError(error).error.message); } }); return <main className="grid min-h-screen place-items-center bg-muted/30 p-4"><Card className="w-full max-w-md"><CardHeader><CardTitle>Sign in to Alcovia</CardTitle><p className="text-sm text-muted-foreground">Use your Alcovia account to continue.</p></CardHeader><CardContent><form className="space-y-4" onSubmit={submit}><label className="block space-y-2 text-sm"><span className="font-medium">Email</span><Input type="email" autoComplete="email" {...register("email")} />{errors.email && <span className="text-destructive">{errors.email.message}</span>}</label><label className="block space-y-2 text-sm"><span className="font-medium">Password</span><Input type="password" autoComplete="current-password" {...register("password")} />{errors.password && <span className="text-destructive">{errors.password.message}</span>}</label>{apiError && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{apiError}</div>}<Button className="w-full" type="submit" disabled={isSubmitting}>{isSubmitting ? "Signing in…" : "Sign in"}</Button></form></CardContent></Card></main>; }

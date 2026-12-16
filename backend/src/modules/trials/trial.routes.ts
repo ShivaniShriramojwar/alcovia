@@ -1,0 +1,16 @@
+import { Router } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+import { validate } from "../../middleware/validate.js";
+import { ROLES } from "../../shared/constants/roles.js";
+import { trialController } from "./trial.controller.js";
+import { cancelTrialSchema, createTrialSchema, extendTrialSchema, studentTrialParams, trialIdParams } from "./trial.validation.js";
+export const trialRouter = Router();
+trialRouter.use(authenticate, authorize(ROLES.ADMIN));
+trialRouter.get("/", trialController.list);
+trialRouter.post("/", validate(createTrialSchema), trialController.create);
+trialRouter.get("/students/:studentId", validate(studentTrialParams), trialController.studentHistory);
+trialRouter.get("/:trialId", validate(trialIdParams), trialController.get);
+trialRouter.post("/:trialId/activate", validate(trialIdParams), trialController.activate);
+trialRouter.post("/:trialId/extend", validate(extendTrialSchema), trialController.extend);
+trialRouter.post("/:trialId/cancel", validate(cancelTrialSchema), trialController.cancel);

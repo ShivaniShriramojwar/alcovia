@@ -1,0 +1,10 @@
+import { Queue, QueueEvents } from "bullmq";
+import { redis } from "../config/redis.js";
+import { logger } from "../shared/logger/logger.js";
+export const REMINDER_QUEUE = "alcovia-reminders";
+let queue: Queue<{ reminderId: string }> | undefined; let events: QueueEvents | undefined;
+export const reminderJobId = (reminderId: string, runAt: Date) => `reminder-${reminderId}-${runAt.getTime()}`;
+export const getReminderQueue = () => { queue ??= new Queue(REMINDER_QUEUE, { connection: redis, defaultJobOptions: { attempts: 3, backoff: { type: "exponential", delay: 1_000 }, removeOnComplete: 1000, removeOnFail: 1000 } }); return queue; };
+export const monitorReminderQueue = () => { if (!events) { events = new QueueEvents(REMINDER_QUEUE, { connection: redis.duplicate() }); events.on("failed", ({ jobId, failedReason }) => logger.error({ jobId, failedReason }, "Reminder job failed")); } return events; };
+export const enqueueReminder = (reminderId: string, runAt: Date) => getReminderQueue().add("remind", { reminderId }, { jobId: reminderJobId(reminderId, runAt), delay: Math.max(0, runAt.getTime() - Date.now()) });
+export const closeReminderQueue = async () => { await Promise.allSettled([queue?.close(), events?.close()]); queue = undefined; events = undefined; };

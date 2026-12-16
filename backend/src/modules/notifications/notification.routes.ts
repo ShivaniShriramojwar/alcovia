@@ -1,0 +1,11 @@
+import { Router } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
+import { validate } from "../../middleware/validate.js";
+import { notificationController } from "./notification.controller.js";
+import { listNotificationsSchema, notificationIdParams } from "./notification.validation.js";
+export const notificationRouter = Router();
+notificationRouter.use(authenticate);
+notificationRouter.get("/", validate(listNotificationsSchema), notificationController.list);
+notificationRouter.get("/:notificationId", validate(notificationIdParams), notificationController.get);
+notificationRouter.get("/:notificationId/attempts", validate(notificationIdParams), notificationController.attempts);
+notificationRouter.post("/:notificationId/retry", validate(notificationIdParams), notificationController.retry);

@@ -1,0 +1,11 @@
+import useSWR, { mutate } from "swr";
+import useSWRMutation from "swr/mutation";
+import { crosApi } from "../api/cros.api";
+import type { CroCreateInput } from "../types/cro.types";
+export const useCros = () => useSWR("/cros",crosApi.list);
+export const useCro = (id?:string,own=false) => useSWR(own?"/cros/me":id?`/cros/${id}`:null,own?crosApi.me:()=>crosApi.get(id as string));
+export const useCroStudents = (id?:string) => useSWR(id?`/cros/${id}/students`:null,()=>crosApi.students(id as string));
+export const useCroWorkload = () => useSWR("/cros/workload",crosApi.workload);
+export const useCreateCro = () => useSWRMutation("/cros",(_k,{arg}:{arg:CroCreateInput})=>crosApi.create(arg),{onSuccess:()=>mutate("/cros")});
+export const useUpdateCro = (id:string) => useSWRMutation(`/cros/${id}`,(_k,{arg}:{arg:string})=>crosApi.update(id,arg),{onSuccess:async data=>{await mutate(`/cros/${id}`,data,false);await mutate("/cros");}});
+export const useSetCroActive = (id:string) => useSWRMutation(`/cros/${id}/active`,(_k,{arg}:{arg:boolean})=>crosApi.active(id,arg),{onSuccess:async()=>{await mutate(`/cros/${id}`);await mutate("/cros");}});

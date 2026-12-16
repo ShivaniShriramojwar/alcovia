@@ -1,0 +1,15 @@
+import { Router } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+import { validate } from "../../middleware/validate.js";
+import { ROLES } from "../../shared/constants/roles.js";
+import { automationController } from "./automation.controller.js";
+import { automationIdSchema, createAutomationSchema, simulateAutomationSchema, updateAutomationSchema } from "./automation.validation.js";
+export const automationRouter = Router(); automationRouter.use(authenticate);
+automationRouter.get("/", authorize(ROLES.ADMIN, ROLES.CRO), automationController.list);
+automationRouter.post("/", authorize(ROLES.ADMIN), validate(createAutomationSchema), automationController.create);
+automationRouter.get("/:id", authorize(ROLES.ADMIN, ROLES.CRO), validate(automationIdSchema), automationController.get);
+automationRouter.patch("/:id", authorize(ROLES.ADMIN), validate(updateAutomationSchema), automationController.update);
+for (const [path, handler] of [["activate", automationController.activate], ["pause", automationController.pause], ["resume", automationController.resume], ["cancel", automationController.cancel]] as const) automationRouter.post(`/:id/${path}`, authorize(ROLES.ADMIN), validate(automationIdSchema), handler);
+automationRouter.get("/:id/executions", authorize(ROLES.ADMIN, ROLES.CRO), validate(automationIdSchema), automationController.executions);
+automationRouter.post("/:id/simulate", authorize(ROLES.ADMIN), validate(simulateAutomationSchema), automationController.simulate);

@@ -1,0 +1,11 @@
+import { Queue, QueueEvents } from "bullmq";
+import { redis } from "../config/redis.js";
+import { env } from "../config/env.js";
+import { logger } from "../shared/logger/logger.js";
+export const NOTIFICATION_QUEUE = "alcovia-notifications";
+let queue: Queue<{ notificationId: string }> | undefined; let events: QueueEvents | undefined;
+export const notificationJobId = (notificationId: string, channel: string) => `notification-${notificationId}-${channel.toLowerCase()}`;
+export const getNotificationQueue = () => { queue ??= new Queue(NOTIFICATION_QUEUE, { connection: redis, defaultJobOptions: { attempts: env.NOTIFICATION_MAX_ATTEMPTS, backoff: { type: "exponential", delay: 1_000 }, removeOnComplete: 1000, removeOnFail: 1000 } }); return queue; };
+export const monitorNotificationQueue = () => { if (!events) { events = new QueueEvents(NOTIFICATION_QUEUE, { connection: redis.duplicate() }); events.on("failed", ({ jobId, failedReason }) => logger.error({ jobId, failedReason }, "Notification job failed")); events.on("completed", ({ jobId }) => logger.info({ jobId }, "Notification job completed")); } return events; };
+export const enqueueNotification = (notificationId: string, channel: string, delay = 0) => getNotificationQueue().add("send", { notificationId }, { jobId: notificationJobId(notificationId, channel), delay });
+export const closeNotificationQueue = async () => { await Promise.allSettled([queue?.close(), events?.close()]); queue = undefined; events = undefined; };

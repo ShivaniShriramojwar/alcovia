@@ -1,0 +1,16 @@
+import { Router } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+import { validate } from "../../middleware/validate.js";
+import { ROLES } from "../../shared/constants/roles.js";
+import { onboardingController } from "./onboarding.controller.js";
+import { createParentLinkSchema, listOnboardingSchema, onboardingIdParams, onboardingStudentParams, parentFormSchema, parentTokenParams, transitionSchema } from "./onboarding.validation.js";
+export const onboardingRouter = Router();
+onboardingRouter.get("/parent/:token", validate(parentTokenParams), onboardingController.validateLink);
+onboardingRouter.post("/parent/:token/submit", validate(parentFormSchema), onboardingController.submitParent);
+onboardingRouter.use(authenticate);
+onboardingRouter.get("/", authorize(ROLES.ADMIN, ROLES.CRO), validate(listOnboardingSchema), onboardingController.list);
+onboardingRouter.post("/students/:studentId/parent-links", authorize(ROLES.ADMIN, ROLES.CRO), validate(createParentLinkSchema), onboardingController.createLink);
+onboardingRouter.get("/students/:studentId", validate(onboardingStudentParams), onboardingController.getByStudent);
+onboardingRouter.get("/:onboardingId", validate(onboardingIdParams), onboardingController.get);
+onboardingRouter.post("/:onboardingId/transition", authorize(ROLES.ADMIN), validate(transitionSchema), onboardingController.transition);

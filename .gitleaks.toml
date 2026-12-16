@@ -1,0 +1,44 @@
+title = "Alcovia secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "alcovia-jwt-secret"
+description = "JWT signing secret assignment"
+regex = '''(?i)(?:process\.env\.|export\s+)?(JWT_(?:ACCESS|REFRESH)_SECRET|jwt(?:Access|Refresh)Secret)\s*=\s*["']?[^\s"']{16,}'''
+keywords = ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET", "jwtAccessSecret", "jwtRefreshSecret"]
+severity = "critical"
+
+[[rules]]
+id = "alcovia-database-credential"
+description = "Credential-bearing MongoDB or Redis URI"
+regex = '''(?i)(mongodb(?:\+srv)?|redis)://[^\s"']+:[^\s"']+@'''
+keywords = ["mongodb://", "mongodb+srv://", "redis://"]
+severity = "high"
+
+[[rules]]
+id = "alcovia-payment-secret"
+description = "Payment provider secret assignment"
+regex = '''(?i)(?:process\.env\.|export\s+)?(RAZORPAY_(?:KEY|WEBHOOK)_SECRET|razorpay(?:Key|Webhook)Secret)\s*=\s*["']?[^\s"']{16,}'''
+keywords = ["RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "razorpayKeySecret", "razorpayWebhookSecret"]
+severity = "high"
+
+[[rules]]
+id = "alcovia-provider-credential"
+description = "SMTP, SMS, WhatsApp or cloud provider credential assignment"
+regex = '''(?i)(SMTP_PASSWORD|SMTP_PASS|TWILIO_AUTH_TOKEN|WHATSAPP_TOKEN|AWS_SECRET_ACCESS_KEY|GOOGLE_APPLICATION_CREDENTIALS)\s*[:=]\s*["']?[^\s"']{12,}'''
+keywords = ["SMTP_PASSWORD", "SMTP_PASS", "TWILIO_AUTH_TOKEN", "WHATSAPP_TOKEN", "AWS_SECRET_ACCESS_KEY", "GOOGLE_APPLICATION_CREDENTIALS"]
+severity = "high"
+
+[allowlist]
+description = "Exclude local/generated artifacts and safe environment template files; keep source and tests scanned."
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)\.env\.example$''',
+  '''(^|/)\.env\.[^/]+\.example$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)build/''',
+  '''(^|/)coverage/''',
+]
