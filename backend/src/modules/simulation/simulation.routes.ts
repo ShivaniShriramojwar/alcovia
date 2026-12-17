@@ -1,0 +1,16 @@
+import { Router } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+import { validate } from "../../middleware/validate.js";
+import { ROLES } from "../../shared/constants/roles.js";
+import { simulationController } from "./simulation.controller.js";
+import { advanceSimulationSchema, startSimulationSchema } from "./simulation.validation.js";
+export const simulationRouter = Router();
+simulationRouter.use(authenticate, authorize(ROLES.ADMIN));
+simulationRouter.get("/", simulationController.status);
+simulationRouter.get("/history", simulationController.history);
+simulationRouter.post("/start", validate(startSimulationSchema), simulationController.start);
+simulationRouter.post("/advance", validate(advanceSimulationSchema), simulationController.advance);
+simulationRouter.post("/pause", simulationController.pause);
+simulationRouter.post("/resume", simulationController.resume);
+simulationRouter.post("/reset", simulationController.reset);

@@ -8,6 +8,7 @@ import { parentRepository } from "../parents/parent.repository.js";
 import { assertCanAccessStudent } from "./student.policy.js";
 import { studentRepository } from "./student.repository.js";
 import type { OnboardingStage, StudentRecord } from "./student.types.js";
+import { notificationService } from "../notifications/notification.service.js";
 
 const scopedFilter = async (auth: AuthenticationContext): Promise<QueryFilter<StudentRecord>> => {
   if (auth.role === ROLES.ADMIN) return {};
@@ -26,7 +27,9 @@ export const studentService = {
       const user = await studentRepository.findUserById(input.userId);
       if (!user || user.role !== ROLES.STUDENT) throw new AppError("Student user account is invalid", 400, "INVALID_STUDENT_USER");
     }
-    return studentRepository.create(input);
+    const student = await studentRepository.create(input);
+    await notificationService.createBusinessEvent({ studentId: student._id.toString(), eventType: "STUDENT_CREATED", eventId: `student-created:${student._id}` });
+    return student;
   },
   async list(auth: AuthenticationContext, options: { search?: string; stage?: OnboardingStage; page: number; limit: number; sort: 1 | -1 }) {
     const result = await studentRepository.list({ ...options, filter: await scopedFilter(auth) });
@@ -48,6 +51,10 @@ export const studentService = {
     if (!student) throw new AppError("Student was not found", 404, "STUDENT_NOT_FOUND");
     if (!cro?.isActive) throw new AppError("Active CRO was not found", 404, "CRO_NOT_FOUND");
     if (student.assignedCroId?.equals(cro._id)) throw new AppError("Student is already assigned to this CRO", 409, "CRO_ALREADY_ASSIGNED");
-    return studentRepository.assignCro(studentId, croId, actingUserId);
+    const assigned = await studentRepository.assignCro(studentId, croId, actingUserId);
+    const recipient = await croRepository.findById(croId);
+    const user = recipient?.userId as unknown as { _id?: Types.ObjectId; email?: string } | undefined;
+    if (assigned && user?._id && user.email) await notificationService.create({ studentId, eventType: "CRO_ASSIGNED", idempotencyKey: `CRO_ASSIGNED:${studentId}:${croId}`, channel: "EMAIL", recipient: { userId: user._id.toString(), email: user.email }, templateKey: "cro_assigned" });
+    return assigned;
   },
 };

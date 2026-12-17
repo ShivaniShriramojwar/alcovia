@@ -9,9 +9,12 @@ import { NotificationTemplateModel } from "./notificationTemplate.model.js";
 import type { CreateNotificationInput, NotificationChannel, NotificationStatus } from "./notification.types.js";
 
 export const notificationRepository = {
+  unreadCount: (studentIds?: Types.ObjectId[]) => NotificationModel.countDocuments({ readAt: null, ...(studentIds ? { studentId: { $in: studentIds } } : {}) }),
+  markRead: (id: string) => NotificationModel.findOneAndUpdate({ _id: new Types.ObjectId(id), readAt: null }, { $set: { readAt: new Date() } }, { returnDocument: "after" }).exec(),
+  markAllRead: (studentIds?: Types.ObjectId[]) => NotificationModel.updateMany({ readAt: null, ...(studentIds ? { studentId: { $in: studentIds } } : {}) }, { $set: { readAt: new Date() } }).exec(),
   async createWithOutbox(input: CreateNotificationInput) {
     const existing = await NotificationModel.findOne({ idempotencyKey: input.idempotencyKey }).exec(); if (existing) return existing;
-    const notification = await NotificationModel.create({ studentId: input.studentId, eventType: input.eventType, idempotencyKey: input.idempotencyKey, channel: input.channel, fallbackChannel: input.fallbackChannel ?? null, recipient: { userId: input.recipient.userId ?? null, email: input.recipient.email ?? null, phone: input.recipient.phone ?? null }, templateKey: input.templateKey, templateData: input.templateData ?? {} });
+    const notification = await NotificationModel.create({ studentId: input.studentId, eventType: input.eventType, title: input.title ?? input.eventType, message: input.message ?? input.eventType, idempotencyKey: input.idempotencyKey, simulationRunId: input.simulationRunId ?? null, channel: input.channel, fallbackChannel: input.fallbackChannel ?? null, recipient: { userId: input.recipient.userId ?? null, email: input.recipient.email ?? null, phone: input.recipient.phone ?? null }, templateKey: input.templateKey, templateData: input.templateData ?? {} });
     await NotificationOutboxModel.updateOne({ eventKey: input.idempotencyKey }, { $setOnInsert: { notificationId: notification._id, eventKey: input.idempotencyKey } }, { upsert: true }).exec();
     return notification;
   },
@@ -32,9 +35,9 @@ export const notificationRepository = {
   releaseOutbox: (id: string, error: string) => NotificationOutboxModel.findByIdAndUpdate(id, { $set: { status: "PENDING", leaseUntil: null, lastError: error } }).exec(),
   async recoverMissingOutbox() { const notifications = await NotificationModel.find({ status: { $in: ["PENDING", "QUEUED"] } }).select("_id idempotencyKey").lean().exec(); if (notifications.length) await NotificationOutboxModel.bulkWrite(notifications.map((item) => ({ updateOne: { filter: { eventKey: item.idempotencyKey }, update: { $setOnInsert: { notificationId: item._id, eventKey: item.idempotencyKey } }, upsert: true } }))); },
   async resolveRecipient(studentId: string) { const student = await StudentProfileModel.findById(studentId).exec(); if (!student) return null; const link = await StudentGuardianModel.findOne({ studentId: student._id }).sort({ isPrimary: -1, createdAt: 1 }).lean().exec(); const parent = link ? await ParentProfileModel.findById(link.parentId).exec() : null; const userId = parent?.userId?.toString() ?? student.userId?.toString(); const email = parent?.email ?? student.email; const phone = parent?.phone ?? student.phone; return { ...(userId ? { userId } : {}), ...(email ? { email } : {}), ...(phone ? { phone } : {}) }; },
-  createReminder: (input: { studentId: string; onboardingId: string; stage: string; nextRunAt: Date; intervalHours: number; maxReminders: number }) => ReminderScheduleModel.findOneAndUpdate({ onboardingId: new Types.ObjectId(input.onboardingId), stage: input.stage }, { $setOnInsert: input }, { upsert: true, returnDocument: "after" }).exec(),
+  createReminder: (input: { studentId: string; onboardingId: string; stage: string; nextRunAt: Date; intervalHours: number; maxReminders: number; quietStartHour: number; quietEndHour: number }) => ReminderScheduleModel.findOneAndUpdate({ onboardingId: new Types.ObjectId(input.onboardingId), stage: input.stage }, { $setOnInsert: input }, { upsert: true, returnDocument: "after" }).exec(),
   findReminder: (id: string) => ReminderScheduleModel.findById(id).exec(),
-  dueReminders: () => ReminderScheduleModel.find({ status: "SCHEDULED", nextRunAt: { $lte: new Date() } }).exec(),
+  dueReminders: (now = new Date()) => ReminderScheduleModel.find({ status: "SCHEDULED", nextRunAt: { $lte: now } }).exec(),
   updateReminder: (id: string, changes: Record<string, unknown>) => ReminderScheduleModel.findByIdAndUpdate(id, { $set: changes }, { returnDocument: "after" }).exec(),
   cancelStudentReminders: (studentId: string, reason: string) => ReminderScheduleModel.updateMany({ studentId: new Types.ObjectId(studentId), status: "SCHEDULED" }, { $set: { status: "CANCELLED", cancellationReason: reason } }).exec(),
 };

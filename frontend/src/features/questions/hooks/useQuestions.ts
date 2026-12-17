@@ -12,11 +12,12 @@ export const useQuestionFlows = (query: Record<string, string | number | undefin
 const revalidateFlowLists = () => mutate((key) => typeof key === "string" && key.startsWith("/questions/flows?"));
 export const useCreateQuestionFlow = () => useSWRMutation("/questions/flows", (_k, { arg }: { arg: FlowInput }) => questionsApi.createFlow(arg), { onSuccess: revalidateFlowLists });
 export const useUpdateQuestionFlow = (id: string) => useSWRMutation(`/questions/flows/${id}`, (_k, { arg }: { arg: Partial<FlowInput> }) => questionsApi.updateFlow(id, arg), { onSuccess: async (flow) => { await mutate(`/questions/flows/${id}`, flow, false); await revalidateFlowLists(); } });
-export const usePublishQuestionFlow = (id: string) => useSWRMutation(`/questions/flows/${id}/publish`, () => questionsApi.publishFlow(id), { onSuccess: async (flow) => { await mutate(`/questions/flows/${id}`, flow, false); await revalidateFlowLists(); } });
+export const usePublishQuestionFlow = () => useSWRMutation("/questions/flows/publish", (_key, { arg: id }: { arg: string }) => questionsApi.publishFlow(id), { onSuccess: async (flow) => { await mutate(`/questions/flows/${flow._id}`, flow, false); await revalidateFlowLists(); } });
 export const useQuestionSession = (id?: string) => useSWR(id ? `/questions/sessions/${id}/current` : null, () => questionsApi.current(id as string));
-export const useStartQuestionSession = () => useSWRMutation("/questions/sessions", (_k, { arg }: { arg: { studentId: string; flowKey: string } }) => questionsApi.start(arg.studentId, arg.flowKey));
+const revalidateFlowStats = () => mutate((key) => typeof key === "string" && key.startsWith("/questions/flows/") && key.endsWith("/stats"));
+export const useStartQuestionSession = () => useSWRMutation("/questions/sessions", (_k, { arg }: { arg: { studentId: string; flowKey: string } }) => questionsApi.start(arg.studentId, arg.flowKey), { onSuccess: revalidateFlowStats });
 const revalidateSession = (id: string) => Promise.all([mutate(`/questions/sessions/${id}/current`), mutate(`/questions/sessions/${id}/responses`)]);
-export const useSubmitQuestionAnswer = (id: string) => useSWRMutation(`/questions/sessions/${id}/answers`, (_k, { arg }: { arg: string | number | boolean }) => questionsApi.answer(id, arg), { onSuccess: () => revalidateSession(id) });
-export const useSkipQuestion = (id: string) => useSWRMutation(`/questions/sessions/${id}/skip`, () => questionsApi.skip(id), { onSuccess: () => revalidateSession(id) });
+export const useSubmitQuestionAnswer = (id: string) => useSWRMutation(`/questions/sessions/${id}/answers`, (_k, { arg }: { arg: string | number | boolean }) => questionsApi.answer(id, arg), { onSuccess: () => Promise.all([revalidateSession(id), revalidateFlowStats()]) });
+export const useSkipQuestion = (id: string) => useSWRMutation(`/questions/sessions/${id}/skip`, () => questionsApi.skip(id), { onSuccess: () => Promise.all([revalidateSession(id), revalidateFlowStats()]) });
 export const useQuestionResponses = (id?: string) => useSWR(id ? `/questions/sessions/${id}/responses` : null, () => questionsApi.responses(id as string));
 export const useQuestionFlowStats = (id?: string) => useSWR(id ? `/questions/flows/${id}/stats` : null, () => questionsApi.stats(id as string));

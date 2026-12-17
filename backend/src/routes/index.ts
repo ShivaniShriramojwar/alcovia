@@ -15,6 +15,8 @@ import { notificationRouter } from "../modules/notifications/notification.module
 import { automationRouter } from "../modules/automation/automation.module.js";
 import { questionRouter } from "../modules/questions/question.module.js";
 import { engagementRouter } from "../modules/engagement/engagement.module.js";
+import { mentorSessionRouter } from "../modules/engagement/mentor-session.routes.js";
+import { simulationRouter } from "../modules/simulation/simulation.module.js";
 
 export const apiRouter = Router();
 
@@ -46,3 +48,5 @@ apiRouter.use("/notifications", notificationRouter);
 apiRouter.use("/automations", automationRouter);
 apiRouter.use("/questions", questionRouter);
 apiRouter.use("/engagement", engagementRouter);
+apiRouter.use("/mentor-sessions", mentorSessionRouter);
+apiRouter.use("/simulation", simulationRouter);

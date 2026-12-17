@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Link } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/store/auth.store";
+import { useUnreadNotificationCount } from "@/features/notifications/hooks/useNotifications";
 
 type HeaderProps = {
   onMenuClick: () => void;
@@ -11,6 +12,7 @@ type HeaderProps = {
 export function Header({ onMenuClick }: HeaderProps) {
   const { user, logout } = useAuthStore();
   const [profileOpen, setProfileOpen] = useState(false);
+  const unread = useUnreadNotificationCount();
   const initials = user?.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() ?? "--";
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur sm:px-6">
@@ -47,7 +49,7 @@ export function Header({ onMenuClick }: HeaderProps) {
         >
           <Bell className="size-5" />
 
-          <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive" />
+          {(unread.data ?? 0) > 0 ? <span className="absolute right-0.5 top-0.5 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">{unread.data! > 99 ? "99+" : unread.data}</span> : null}
         </Link>
 
         <div className="hidden h-8 w-px bg-border sm:block" />

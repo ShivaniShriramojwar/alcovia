@@ -11,6 +11,7 @@ import { paymentProvider, razorpayAdapter } from "./payment.provider.js";
 import type { PaymentMethod, PaymentStatus } from "./payment.types.js";
 import { domainEvents } from "../../shared/events/domain-events.js";
 import { env } from "../../config/env.js";
+import { notificationService } from "../notifications/notification.service.js";
 
 const initiateOnce = async (payment: NonNullable<Awaited<ReturnType<typeof paymentRepository.findById>>>) => {
   if (payment.onboardingInitiatedAt) return;
@@ -21,7 +22,7 @@ const succeed = async (payment: NonNullable<Awaited<ReturnType<typeof paymentRep
   if (payment.status === "success") { await initiateOnce(payment); return payment; }
   const updated = await paymentRepository.setStatus(payment._id.toString(), "success", source, null, paymentId);
   if (!updated) throw new AppError("Payment was not found", 404, "PAYMENT_NOT_FOUND");
-  await initiateOnce(updated); domainEvents.publish({ id: `payment-completed:${updated._id}`, type: "PAYMENT_COMPLETED", studentId: updated.studentId.toString(), occurredAt: new Date(), data: { paymentStatus: "success", onboardingStage: "payment_completed" } }); return updated;
+  await initiateOnce(updated); domainEvents.publish({ id: `payment-completed:${updated._id}`, type: "PAYMENT_COMPLETED", studentId: updated.studentId.toString(), occurredAt: new Date(), data: { paymentStatus: "success", onboardingStage: "payment_completed" } }); await notificationService.createBusinessEvent({ studentId: updated.studentId.toString(), eventType: "PAYMENT_COMPLETED", eventId: `payment-completed:${updated._id}` }); return updated;
 };
 export const paymentService = {
   async create(input: { studentId: string; amount: number; paymentMethod: PaymentMethod; idempotencyKey: string }) {

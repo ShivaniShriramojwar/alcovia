@@ -6,9 +6,11 @@ import type { OnboardingStage } from "../students/student.types.js";
 import { onboardingRepository } from "./onboarding.repository.js";
 import type { OnboardingSource } from "./onboarding.types.js";
 import { domainEvents, type AutomationTriggerEvent } from "../../shared/events/domain-events.js";
-import { reminderService } from "../notifications/notification.service.js";
+import { notificationService, reminderService } from "../notifications/notification.service.js";
 import { ROLES } from "../../shared/constants/roles.js";
 import { croRepository } from "../cros/cro.repository.js";
+import { studentRepository } from "../students/student.repository.js";
+import { UserModel } from "../users/user.model.js";
 
 const transitions: Readonly<Record<OnboardingStage, readonly OnboardingStage[]>> = {
   payment_completed: ["parent_form_pending"], parent_form_pending: ["app_activation_pending"], app_activation_pending: ["student_onboarding"], student_onboarding: ["active"], active: [],
@@ -21,6 +23,20 @@ export const onboardingService = {
     if (existing) return existing;
     const created = await onboardingRepository.create({ ...input, at: new Date() });
     await onboardingRepository.updateStudentStage(input.studentId, created.stage);
+    const student = await studentRepository.findById(input.studentId);
+    const cro = student?.assignedCroId ? await croRepository.findRawById(student.assignedCroId.toString()) : null;
+    const croUser = cro?.isActive ? await UserModel.findOne({ _id: cro.userId, isActive: true }).select("email name").lean().exec() : null;
+    if (croUser?.email) {
+      await notificationService.create({
+        studentId: input.studentId,
+        eventType: "ONBOARDING_INITIATED",
+        idempotencyKey: `ONBOARDING_INITIATED:${input.idempotencyKey}`,
+        channel: "EMAIL",
+        recipient: { userId: croUser._id.toString(), email: croUser.email },
+        templateKey: "onboarding_initiated_cro",
+        templateData: { sourceType: input.sourceType, sourceId: input.sourceId, stage: created.stage },
+      });
+    }
     return created;
   },
   async transition(id: string, to: OnboardingStage, userId: string | null, reason: string, manual = false) {
@@ -32,8 +48,8 @@ export const onboardingService = {
     if (!updated) throw new AppError("Onboarding stage changed concurrently", 409, "ONBOARDING_CONFLICT");
     await onboardingRepository.updateStudentStage(updated.studentId.toString(), to);
     await reminderService.cancelStudent(updated.studentId.toString(), `onboarding-transition:${to}`);
-    const eventType = stageEvent[to]; if (eventType) domainEvents.publish({ id: `onboarding:${updated._id}:${to}`, type: eventType, studentId: updated.studentId.toString(), occurredAt: new Date(), data: { onboardingStage: to } });
-    if (current.stage === "parent_form_pending" && to === "app_activation_pending") domainEvents.publish({ id: `parent-form-completed:${updated._id}`, type: "PARENT_FORM_COMPLETED", studentId: updated.studentId.toString(), occurredAt: new Date(), data: { onboardingStage: to } });
+    const eventType = stageEvent[to]; if (eventType) { domainEvents.publish({ id: `onboarding:${updated._id}:${to}`, type: eventType, studentId: updated.studentId.toString(), occurredAt: new Date(), data: { onboardingStage: to } }); await notificationService.createBusinessEvent({ studentId: updated.studentId.toString(), eventType, eventId: `onboarding:${updated._id}:${to}` }); }
+    if (current.stage === "parent_form_pending" && to === "app_activation_pending") { domainEvents.publish({ id: `parent-form-completed:${updated._id}`, type: "PARENT_FORM_COMPLETED", studentId: updated.studentId.toString(), occurredAt: new Date(), data: { onboardingStage: to } }); await notificationService.createBusinessEvent({ studentId: updated.studentId.toString(), eventType: "PARENT_FORM_COMPLETED", eventId: `parent-form-completed:${updated._id}` }); }
     return updated;
   },
   async list(auth: AuthenticationContext, options: { stage?: OnboardingStage; page: number; limit: number }) {

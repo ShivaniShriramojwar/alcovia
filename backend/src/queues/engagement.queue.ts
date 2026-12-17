@@ -1,4 +1,21 @@
-import { Queue, Worker } from "bullmq"; import { redis } from "../config/redis.js"; import { env } from "../config/env.js"; import { logger } from "../shared/logger/logger.js"; import { engagementService } from "../modules/engagement/engagement.service.js";
-const NAME="alcovia-engagement"; let queue:Queue|undefined;let worker:Worker|undefined;let connection:ReturnType<typeof redis.duplicate>|undefined;
-export const startEngagementQueue=async()=>{queue??=new Queue(NAME,{connection:redis,defaultJobOptions:{attempts:3,backoff:{type:"exponential",delay:1000},removeOnComplete:100}});connection??=redis.duplicate();worker??=new Worker(NAME,async()=>engagementService.detectInactivity(env.INACTIVITY_THRESHOLD_DAYS),{connection,concurrency:1});worker.on("failed",(job,error)=>logger.error({err:error,jobId:job?.id},"Engagement scan failed"));await queue.upsertJobScheduler("engagement-inactivity-scan",{every:env.ENGAGEMENT_SCAN_INTERVAL_MS},{name:"scan-inactivity",data:{}});await engagementService.detectInactivity(env.INACTIVITY_THRESHOLD_DAYS);};
-export const closeEngagementQueue=async()=>{await worker?.close();await queue?.close();await connection?.quit();worker=undefined;queue=undefined;connection=undefined;};
+import { Queue, Worker } from "bullmq";
+import { redis } from "../config/redis.js";
+import { env } from "../config/env.js";
+import { logger } from "../shared/logger/index.js";
+import { engagementService } from "../modules/engagement/engagement.service.js";
+import { mentorSessionService } from "../modules/engagement/mentor-session.service.js";
+import { dailyStudyLogService } from "../modules/engagement/daily-study-log.service.js";
+const NAME = "alcovia-engagement";
+let queue: Queue | undefined;
+let worker: Worker | undefined;
+let connection: ReturnType<typeof redis.duplicate> | undefined;
+const scan = async () => ({ inactivity: await engagementService.detectInactivity(env.INACTIVITY_THRESHOLD_DAYS), missedSessions: await mentorSessionService.detectMissed(), dailyStudyLogs: await dailyStudyLogService.scan() });
+export const startEngagementQueue = async () => {
+  queue ??= new Queue(NAME, { connection: redis, defaultJobOptions: { attempts: 3, backoff: { type: "exponential", delay: 1000 }, removeOnComplete: 100 } });
+  connection ??= redis.duplicate();
+  worker ??= new Worker(NAME, scan, { connection, concurrency: 1 });
+  worker.on("failed", (job, error) => logger.error({ err: error, jobId: job?.id }, "Engagement scan failed"));
+  await queue.upsertJobScheduler("engagement-inactivity-scan", { every: env.ENGAGEMENT_SCAN_INTERVAL_MS }, { name: "scan-inactivity", data: {} });
+  await scan();
+};
+export const closeEngagementQueue = async () => { await worker?.close(); await queue?.close(); await connection?.quit(); worker = undefined; queue = undefined; connection = undefined; };

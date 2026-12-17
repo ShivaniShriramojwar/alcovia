@@ -1,0 +1,12 @@
+import { Router } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+import { validate } from "../../middleware/validate.js";
+import { ROLES } from "../../shared/constants/roles.js";
+import { mentorSessionController } from "./mentor-session.controller.js";
+import { createMentorSession, listMentorSessions, updateMentorSession } from "./mentor-session.validation.js";
+export const mentorSessionRouter = Router();
+mentorSessionRouter.use(authenticate, authorize(ROLES.ADMIN, ROLES.CRO));
+mentorSessionRouter.post("/", validate(createMentorSession), mentorSessionController.create);
+mentorSessionRouter.get("/", validate(listMentorSessions), mentorSessionController.list);
+mentorSessionRouter.patch("/:id", validate(updateMentorSession), mentorSessionController.update);

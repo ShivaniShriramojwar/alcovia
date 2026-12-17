@@ -6,6 +6,9 @@ import { listNotificationsSchema, notificationIdParams } from "./notification.va
 export const notificationRouter = Router();
 notificationRouter.use(authenticate);
 notificationRouter.get("/", validate(listNotificationsSchema), notificationController.list);
+notificationRouter.get("/unread-count", notificationController.unreadCount);
+notificationRouter.patch("/read-all", notificationController.markAllRead);
 notificationRouter.get("/:notificationId", validate(notificationIdParams), notificationController.get);
+notificationRouter.patch("/:notificationId/read", validate(notificationIdParams), notificationController.markRead);
 notificationRouter.get("/:notificationId/attempts", validate(notificationIdParams), notificationController.attempts);
 notificationRouter.post("/:notificationId/retry", validate(notificationIdParams), notificationController.retry);
