@@ -9,7 +9,7 @@ import { loginRequestSchema, sessionParamsSchema } from "./auth.validation.js";
 export const authRouter = Router();
 
 authRouter.post("/login", authenticationRateLimiter, validate(loginRequestSchema), authController.login);
-authRouter.post("/refresh", authenticationRateLimiter, authController.refresh);
+authRouter.post("/refresh", authController.refresh);
 authRouter.post("/logout", authController.logout);
 authRouter.get("/me", authenticate, authController.me);
 authRouter.delete("/sessions", authenticate, authController.revokeAllSessions);
