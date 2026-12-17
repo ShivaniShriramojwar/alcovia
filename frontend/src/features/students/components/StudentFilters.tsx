@@ -56,7 +56,7 @@ export function StudentFilters({
       </Select>
 
       {/* Reset Filters */}
-      <Button variant="outline" onClick={onReset} className="gap-2">
+      <Button variant="outline" onClick={onReset} className="h-11 gap-2">
         <RotateCcw className="size-4" />
         Reset
       </Button>

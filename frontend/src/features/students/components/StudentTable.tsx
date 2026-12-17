@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/table";
 
 import { StudentStatusBadge } from "./StudentStatusBadge";
+import { Pagination } from "@/components/shared";
 
 import { croName, studentName, type StudentRecord } from "../types/student.types";
 
@@ -40,10 +41,6 @@ export function StudentTable({
   pageSize,
   onPageChange,
 }: StudentTableProps) {
-  const startIndex = totalStudents === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-
-  const endIndex = Math.min(currentPage * pageSize, totalStudents);
-
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
       {/* Student Table */}
@@ -67,7 +64,7 @@ export function StudentTable({
                   {/* Student Information */}
                   <TableCell>
                     <div>
-                      <p className="font-medium">{studentName(student)}</p>
+                      <Link className="font-medium text-primary underline-offset-4 hover:text-primary/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to={`/students/${student._id}`} aria-label={`View details for ${studentName(student)}`}>{studentName(student)}</Link>
 
                       <p className="text-xs text-muted-foreground">
                         {student._id}
@@ -125,37 +122,7 @@ export function StudentTable({
       </div>
 
       {/* Pagination */}
-      <div className="flex flex-col gap-3 border-t px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          Showing {startIndex}–{endIndex} of {totalStudents} students
-        </p>
-
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">
-            {totalPages === 0
-              ? "No pages"
-              : `Page ${currentPage} of ${totalPages}`}
-          </span>
-
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={currentPage === 1}
-            onClick={() => onPageChange(currentPage - 1)}
-          >
-            Previous
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={currentPage >= totalPages}
-            onClick={() => onPageChange(currentPage + 1)}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      <Pagination currentPage={currentPage} totalPages={totalPages} totalRecords={totalStudents} pageSize={pageSize} recordLabel="students" onPageChange={onPageChange} />
     </div>
   );
 }

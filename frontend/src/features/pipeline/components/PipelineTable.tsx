@@ -5,6 +5,7 @@ import { Search, RotateCcw, Pause, Play } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import {
   Table,
@@ -119,25 +120,17 @@ export function PipelineTable({
         </div>
 
         {/* Stage Filter */}
-        <select
-          value={stage}
-          onChange={(event) =>
-            setStage(event.target.value as OnboardingStage | "all")
-          }
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-        >
-          <option value="all">All stages</option>
-
-          <option value="payment_completed">Payment Completed</option>
-
-          <option value="parent_form_pending">Parent Form Pending</option>
-
-          <option value="app_activation_pending">App Activation</option>
-
-          <option value="student_onboarding">Student Onboarding</option>
-
-          <option value="active">Active</option>
-        </select>
+        <Select value={stage} onValueChange={(value) => setStage(value as OnboardingStage | "all")}>
+          <SelectTrigger className="w-full sm:w-52"><SelectValue placeholder="All stages" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All stages</SelectItem>
+            <SelectItem value="payment_completed">Payment Completed</SelectItem>
+            <SelectItem value="parent_form_pending">Parent Form Pending</SelectItem>
+            <SelectItem value="app_activation_pending">App Activation</SelectItem>
+            <SelectItem value="student_onboarding">Student Onboarding</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+          </SelectContent>
+        </Select>
 
         {/* Reset */}
         <Button variant="outline" size="sm" onClick={handleReset}>

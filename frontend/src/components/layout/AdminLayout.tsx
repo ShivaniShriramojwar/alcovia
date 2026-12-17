@@ -6,6 +6,7 @@ import { Header } from "./Header";
 
 export function AdminLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const closeSidebar = () => {
     setIsSidebarOpen(false);
@@ -28,7 +29,7 @@ export function AdminLayout() {
       )}
 
       {/* Sidebar */}
-      <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
+      <Sidebar isOpen={isSidebarOpen} isCollapsed={isSidebarCollapsed} onClose={closeSidebar} onToggleCollapse={() => setIsSidebarCollapsed((value) => !value)} />
 
       {/* Main Application */}
       <div className="flex min-w-0 flex-1 flex-col">

@@ -7,49 +7,88 @@
 
 /* Light theme */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  /* Alcovia Primary Indigo — #4F46E5 */
+  --brand-indigo: oklch(0.510573 0.230053 276.966);
+  /* Alcovia Indigo Hover — #4338CA */
+  --brand-indigo-hover: oklch(0.456775 0.214578 277.023);
+  /* Alcovia Indigo Subtle — #EEF2FF */
+  --brand-indigo-subtle: oklch(0.961905 0.017934 272.314);
+  /* Alcovia Accent Teal — #0F766E */
+  --brand-teal: oklch(0.510938 0.086055 186.391);
+  /* Alcovia Page Background — #F8FAFC */
+  --brand-page: oklch(0.984152 0.003413 247.858);
+  /* Alcovia Surface — #FFFFFF */
+  --brand-surface: oklch(1 0 0);
+  /* Alcovia Primary Text — #0F172A */
+  --brand-text: oklch(0.207682 0.039824 265.755);
+  /* Alcovia Secondary Text — #64748B */
+  --brand-text-muted: oklch(0.554391 0.040717 257.417);
+  /* Alcovia Border — #E2E8F0 */
+  --brand-border: oklch(0.928761 0.012619 255.508);
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --background: var(--brand-page);
+  --foreground: var(--brand-text);
 
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --card: var(--brand-surface);
+  --card-foreground: var(--brand-text);
 
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  --popover: var(--brand-surface);
+  --popover-foreground: var(--brand-text);
 
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
+  --primary: var(--brand-indigo);
+  --primary-foreground: var(--brand-surface);
 
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --secondary: var(--brand-indigo-subtle);
+  --secondary-foreground: var(--brand-indigo-hover);
 
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --muted: var(--brand-page);
+  --muted-foreground: var(--brand-text-muted);
 
-  --destructive: oklch(0.577 0.245 27.325);
+  --accent: var(--brand-indigo-subtle);
+  --accent-foreground: var(--brand-indigo-hover);
 
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Success — #15803D */
+  --success: oklch(0.527299 0.137103 150.069);
+  /* Success Subtle — #F0FDF4 */
+  --success-subtle: oklch(0.981926 0.01806 155.826);
+  /* Warning — #B45309 */
+  --warning: oklch(0.555283 0.145505 48.998);
+  /* Warning Subtle — #FFFBEB */
+  --warning-subtle: oklch(0.986879 0.021403 95.277);
+  /* Destructive — #DC2626 */
+  --destructive: oklch(0.577099 0.215157 27.325);
+  /* Destructive Subtle — #FEF2F2 */
+  --destructive-subtle: oklch(0.970528 0.012947 17.38);
+  /* Information — #2563EB */
+  --information: oklch(0.54615 0.215208 262.881);
+  /* Information Subtle — #EFF6FF */
+  --information-subtle: oklch(0.97048 0.014182 254.604);
 
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --border: var(--brand-border);
+  --input: var(--brand-border);
+  --ring: var(--brand-indigo);
+
+  /* Chart Indigo — #4F46E5 */
+  --chart-1: var(--brand-indigo);
+  /* Chart Teal — #0F766E */
+  --chart-2: var(--brand-teal);
+  /* Chart Blue — #2563EB */
+  --chart-3: var(--information);
+  /* Chart Amber — #D97706 */
+  --chart-4: oklch(0.66584 0.157422 58.318);
+  /* Chart Pink — #DB2777 */
+  --chart-5: oklch(0.591646 0.217985 0.584);
 
   --radius: 0.625rem;
 
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: var(--brand-surface);
+  --sidebar-foreground: var(--brand-text);
+  --sidebar-primary: var(--brand-indigo);
+  --sidebar-primary-foreground: var(--brand-surface);
+  --sidebar-accent: var(--brand-indigo-subtle);
+  --sidebar-accent-foreground: var(--brand-indigo-hover);
+  --sidebar-border: var(--brand-border);
+  --sidebar-ring: var(--brand-indigo);
 }
 
 /* Tailwind theme mappings */
@@ -71,6 +110,19 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+
+  --color-brand-indigo: var(--brand-indigo);
+  --color-brand-indigo-hover: var(--brand-indigo-hover);
+  --color-brand-indigo-subtle: var(--brand-indigo-subtle);
+  --color-brand-teal: var(--brand-teal);
+
+  --color-information-subtle: var(--information-subtle);
+  --color-information: var(--information);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning: var(--warning);
+  --color-success-subtle: var(--success-subtle);
+  --color-success: var(--success);
 
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -118,8 +170,8 @@
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
 
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: var(--brand-indigo);
+  --primary-foreground: var(--brand-surface);
 
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -134,22 +186,22 @@
 
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: var(--brand-indigo);
 
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --chart-1: var(--brand-indigo);
+  --chart-2: var(--brand-teal);
+  --chart-3: var(--information);
+  --chart-4: oklch(0.66584 0.157422 58.318);
+  --chart-5: oklch(0.591646 0.217985 0.584);
 
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: var(--brand-indigo);
+  --sidebar-primary-foreground: var(--brand-surface);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: var(--brand-indigo);
 }
 
 /* Global styles */
@@ -165,5 +217,21 @@
   body {
     @apply bg-background text-foreground;
     min-height: 100vh;
+  }
+
+  h1 {
+    @apply text-[1.75rem] leading-tight font-semibold tracking-tight;
+  }
+
+  h2 {
+    @apply text-lg leading-snug font-semibold;
+  }
+
+  h3 {
+    @apply text-base leading-snug font-semibold;
+  }
+
+  p {
+    @apply text-sm leading-relaxed;
   }
 }
