@@ -1,4 +1,3 @@
-
 import type { Request, Response } from "express";
 import { rateLimit } from "express-rate-limit";
 
@@ -27,7 +26,8 @@ export const apiRateLimiter = rateLimit({
   ...commonOptions,
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   limit: env.RATE_LIMIT_MAX,
-  skip: (request) => request.path === "/health",
+  skip: (request) =>
+    env.NODE_ENV === "development" || request.path === "/health",
 });
 
 export const authenticationRateLimiter = rateLimit({
@@ -35,5 +35,6 @@ export const authenticationRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1_000,
   // Keep production login protection strict even if a deployment accidentally
   // supplies a more permissive development value.
-  limit: env.NODE_ENV === "production" ? 5 : env.AUTH_RATE_LIMIT_MAX,
+  limit: env.NODE_ENV === "production" ? 20 : env.AUTH_RATE_LIMIT_MAX,
+  skip: () => env.NODE_ENV === "development",
 });

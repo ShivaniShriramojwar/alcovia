@@ -10,8 +10,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "bootstrap:admin": "npm run build && node dist/scripts/bootstrapAdmin.js",
-    "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
-    "test:core": "npm run build && node --test tests/core-middleware.test.mjs",
+    "test": "npm run build && NODE_ENV=test node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:core": "npm run build && NODE_ENV=test node --test tests/core-middleware.test.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
