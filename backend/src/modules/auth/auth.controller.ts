@@ -9,7 +9,7 @@ import type { LoginBody, SessionParams } from "./auth.validation.js";
 const refreshCookieOptions: CookieOptions = {
   httpOnly: true,
   secure: env.NODE_ENV === "production",
-  sameSite: "lax",
+  sameSite: env.NODE_ENV === "production" ? "none" : "lax",
   path: `${env.API_PREFIX}/auth`,
   maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1_000,
 };
